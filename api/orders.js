@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { google } from 'googleapis';
+import { MongoClient } from 'mongodb';
 
 const products = {
   'raw-kathal': { name: 'Fresh Raw Kathal', pricePerKg: 160 },
@@ -7,6 +7,38 @@ const products = {
 };
 const packGrams = { '250 g': 250, '500 g': 500, '1 kg': 1000, '2 kg': 2000 };
 const maxLength = { customerName: 100, contactNumber: 30, deliveryAddress: 1000, customerMessage: 1000 };
+const globalForMongo = globalThis;
+
+function getMongoClient(uri) {
+  if (!globalForMongo.mongoClientPromise) {
+    const client = new MongoClient(uri);
+    globalForMongo.mongoClientPromise = client.connect().catch((error) => {
+      globalForMongo.mongoClientPromise = null;
+      throw error;
+    });
+  }
+  return globalForMongo.mongoClientPromise;
+}
+
+async function allocateOrderNumber(counters) {
+  try {
+    const result = await counters.findOneAndUpdate(
+      { _id: 'orders' },
+      { $inc: { sequence: 1 } },
+      { upsert: true, returnDocument: 'after' }
+    );
+    return result?.sequence ?? result?.value?.sequence;
+  } catch (error) {
+    // Two first requests can race to upsert the unique counter document.
+    if (error?.code !== 11000) throw error;
+    const result = await counters.findOneAndUpdate(
+      { _id: 'orders' },
+      { $inc: { sequence: 1 } },
+      { returnDocument: 'after' }
+    );
+    return result?.sequence ?? result?.value?.sequence;
+  }
+}
 
 function sendJson(res, status, body) {
   return res.status(status).json(body);
@@ -18,9 +50,9 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed.' });
   }
 
-  const { GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, GOOGLE_SHEET_ID } = process.env;
-  if (!GOOGLE_SERVICE_ACCOUNT_EMAIL || !GOOGLE_PRIVATE_KEY || !GOOGLE_SHEET_ID) {
-    console.error('Google Sheets environment variables are not configured.');
+  const { MONGODB_URI, MONGODB_DB_NAME } = process.env;
+  if (!MONGODB_URI || !MONGODB_DB_NAME) {
+    console.error('MongoDB environment variables are not configured.');
     return sendJson(res, 500, { error: 'Order submission is temporarily unavailable.' });
   }
 
@@ -60,39 +92,31 @@ export default async function handler(req, res) {
   const totalPrice = Math.round((product.pricePerKg * packGrams[packSize]) / 1000);
 
   try {
-    const auth = new google.auth.GoogleAuth({
-      credentials: {
-        client_email: GOOGLE_SERVICE_ACCOUNT_EMAIL,
-        private_key: GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
-      },
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    });
-    const sheets = google.sheets({ version: 'v4', auth });
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: GOOGLE_SHEET_ID,
-      range: 'Orders!B:L',
-      valueInputOption: 'RAW',
-      insertDataOption: 'INSERT_ROWS',
-      requestBody: {
-        values: [[
-          orderDate,
-          orderId,
-          submittedAt,
-          customerName,
-          contactNumber,
-          product.name,
-          packSize,
-          `₹${totalPrice}`,
-          deliveryAddress,
-          customerMessage,
-          'New',
-        ]],
-      },
+    const client = await getMongoClient(MONGODB_URI);
+    const db = client.db(MONGODB_DB_NAME);
+    const srNo = await allocateOrderNumber(db.collection('counters'));
+    if (!Number.isSafeInteger(srNo) || srNo < 1) {
+      throw new Error('Could not allocate a valid order sequence number.');
+    }
+
+    await db.collection('orders').insertOne({
+      srNo,
+      orderDate,
+      orderId,
+      submittedAt,
+      customerName,
+      phone: contactNumber,
+      product: product.name,
+      packSize,
+      price: totalPrice,
+      deliveryAddress,
+      notes: customerMessage,
+      status: 'New',
     });
 
-    return sendJson(res, 201, { orderId, submittedAt });
+    return sendJson(res, 201, { orderId, submittedAt, srNo });
   } catch (error) {
-    console.error('Failed to append order to Google Sheets:', error);
+    console.error('Failed to save order to MongoDB:', error);
     return sendJson(res, 500, { error: 'We could not save your order. Please try again.' });
   }
 }

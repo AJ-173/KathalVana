@@ -117,9 +117,9 @@ export const siteConfig = {
       sections: [
         { heading: 'Information We Collect', body: 'When you place an order request, we collect the details you share with us: your full name, contact number, delivery address and any notes you add to the form.' },
         { heading: 'How We Use Your Information', body: 'We use these details only to contact you about your order request, confirm availability and delivery, and arrange payment on confirmation.' },
-        { heading: 'How Your Request Reaches Us', body: 'Your order request is stored in a private Google Sheet so our team can review and manage orders. We use your details only to handle your order and coordinate delivery.' },
+        { heading: 'How Your Request Reaches Us', body: 'Your order request is stored in our MongoDB Atlas database so our team can review and manage orders. We use your details only to handle your order and coordinate delivery.' },
         { heading: 'What We Do Not Do', list: ['We do not sell or rent your information to anyone.', 'We do not add you to marketing lists without your consent.', 'We do not collect payment details — no payments are taken on this website.'] },
-        { heading: 'Data Retention', body: 'We keep order request details in our order-management sheet only as long as needed to handle your order and any follow-up, after which they are deleted.' },
+        { heading: 'Data Retention', body: 'We keep order request details in our order database only as long as needed to handle your order and any follow-up, after which they are deleted.' },
         { heading: 'Questions', body: `Write to us at ${MAIL} to ask about, correct or delete your details.` },
       ],
       note: NOTE,
