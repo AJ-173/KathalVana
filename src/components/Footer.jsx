@@ -1,5 +1,6 @@
-import { Leaf, Mail, Instagram } from 'lucide-react';
+import { Mail, Instagram } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
+import BrandLogo from './BrandLogo';
 
 export default function Footer({ onOpenPolicy }) {
   const { brand, nav, footer, policies } = siteConfig;
@@ -7,7 +8,7 @@ export default function Footer({ onOpenPolicy }) {
     <footer className="bg-forest-dark pb-24 pt-12 text-sm text-white/90">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="flex items-center gap-2 font-display text-2xl font-bold text-white"><Leaf className="h-6 w-6" aria-hidden="true" /> {brand.name}</p>
+          <p className="flex items-center gap-2 font-display text-2xl font-bold text-white"><BrandLogo className="h-10 w-10" /> {brand.name}</p>
           <p className="mt-3">{brand.tagline}</p>
         </div>
         <div>

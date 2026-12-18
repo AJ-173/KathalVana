@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Leaf, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
+import BrandLogo from './BrandLogo';
 
 export default function Navbar({ onOrder }) {
   const [open, setOpen] = useState(false);
@@ -10,7 +11,7 @@ export default function Navbar({ onOrder }) {
     <header className="sticky top-0 z-30 border-b border-forest/10 bg-cream/95 backdrop-blur">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5" aria-label="Main">
         <a href="#home" className="flex items-center gap-2 font-display text-2xl font-bold text-forest">
-          <Leaf className="h-6 w-6" aria-hidden="true" /> {siteConfig.brand.name}
+          <BrandLogo className="h-10 w-10" /> {siteConfig.brand.name}
         </a>
 
         <div className="hidden items-center gap-8 text-sm font-medium md:flex">
